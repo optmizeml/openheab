@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  mirror-worker:
+    build: .
+    environment:
+      - EXECUTIONOS_BASE_URL=${EXECUTIONOS_BASE_URL:-https://executionos.com}
+      - SYSTEM=${SYSTEM:-slack}
+      - DESTINATION=${DESTINATION}
+      - SYSTEM_AUTH=${SYSTEM_AUTH}
+      - MODE=${MODE:-pull}
+      - PORT=${PORT:-3001}
+      - DRY_RUN=${DRY_RUN:-0}
+    volumes:
+      - ./mirror-worker.db:/app/mirror-worker.db
+    restart: unless-stopped

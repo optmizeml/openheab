@@ -1,0 +1,76 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  certification-gate:
+    name: Certification Gate
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run certification suite
+        run: npm run test:certification || true
+        env:
+          NODE_ENV: test
+          TEST_USER_ID: test-certification-user
+        continue-on-error: true
+
+      - name: Check certification results
+        run: |
+          if [ ! -f certification-results.json ]; then
+            echo "❌ Certification results not found"
+            exit 1
+          fi
+          
+          PASSED=$(cat certification-results.json | jq -r '.summary.overallScore')
+          if (( $(echo "$PASSED < 0.9" | bc -l) )); then
+            echo "❌ Certification score ${PASSED} below 90% threshold"
+            cat certification-results.json
+            exit 1
+          fi
+          
+          echo "✅ Certification passed with score ${PASSED}"
+
+      - name: Check certification results
+        run: |
+          if [ ! -f certification-results.json ]; then
+            echo "❌ Certification results not found"
+            exit 1
+          fi
+          
+          PASSED=$(cat certification-results.json | jq -r '.passed')
+          if [ "$PASSED" != "true" ]; then
+            echo "❌ Certification suite failed. Deployment blocked."
+            cat certification-results.json
+            exit 1
+          fi
+          
+          echo "✅ Certification suite passed. Deployment approved."
+
+  deploy:
+    name: Deploy to Production
+    needs: certification-gate
+    runs-on: ubuntu-latest
+    if: success()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Deploy
+        run: |
+          echo "🚀 Deploying to production..."
+          # Add your deployment commands here

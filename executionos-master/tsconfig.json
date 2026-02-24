@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "references": [
+    { "path": "packages/core" },
+    { "path": "apps/web" },
+    { "path": "apps/worker" }
+  ],
+  "files": [],
+  "include": []
+}

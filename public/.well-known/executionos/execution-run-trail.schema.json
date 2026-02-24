@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "Unique identifier for the execution run"
+    },
+    "execution_event_id": {
+      "type": ["string", "null"],
+      "description": "Associated execution event ID"
+    },
+    "organization_id": {
+      "type": "string",
+      "description": "Organization ID (redacted in public endpoints)"
+    },
+    "plane": {
+      "type": "string",
+      "enum": ["connectors", "sidecar", "runtime_node"],
+      "description": "Execution plane"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["planned", "running", "succeeded", "failed", "blocked"],
+      "description": "Run status"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step_index": {
+            "type": "number",
+            "description": "Step index"
+          },
+          "action_key": {
+            "type": "string",
+            "description": "Action key"
+          },
+          "result_status": {
+            "type": "string",
+            "enum": ["succeeded", "failed", "blocked", "skipped"]
+          },
+          "safe_detail": {
+            "type": "object",
+            "description": "Safe detail (no secrets/PII)"
+          }
+        },
+        "required": ["step_index", "action_key", "result_status"]
+      }
+    },
+    "planner_metadata": {
+      "type": ["object", "null"],
+      "properties": {
+        "planner_name": {
+          "type": "string"
+        },
+        "planner_version": {
+          "type": "string"
+        },
+        "planner_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "plan_source": {
+          "type": "string",
+          "enum": ["agent_planner", "skill", "plan_engine"]
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": ["run_id", "plane", "status", "steps", "created_at"]
+}

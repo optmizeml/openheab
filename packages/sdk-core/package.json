@@ -1,0 +1,9 @@
+{
+  "name": "@executionos/sdk-core",
+  "version": "2.3.0",
+  "description": "ExecutionOS SDK — verifyClearing, getPolicy, getReliance, getCausalChain, getStabilityScore. Pure fetch; no auth.",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {},
+  "files": ["index.ts"]
+}

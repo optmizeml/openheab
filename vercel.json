@@ -1,0 +1,36 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/daily-plan",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/rebalance",
+      "schedule": "0 */4 * * *"
+    },
+    {
+      "path": "/api/cron/poll-replies",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/cron/recurring-goals",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/watchdog",
+      "schedule": "*/3 * * * *"
+    },
+    {
+      "path": "/api/cron/monitors",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/coverage-discovery",
+      "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/cron/obligation-checks",
+      "schedule": "0 */12 * * *"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@executionos/sidecar-extension",
+  "version": "1.0.0",
+  "description": "ExecutionOS browser sidecar - assist mode overlay and bounded action runner (MV3)",
+  "private": true,
+  "scripts": {
+    "build": "node build.js all",
+    "build:chrome": "node build.js chrome",
+    "build:edge": "node build.js edge",
+    "build:firefox": "node build.js firefox",
+    "validate": "node build.js validate",
+    "store:package": "node build.js all --package",
+    "lint": "echo ok"
+  },
+  "keywords": ["executionos", "sidecar", "browser", "mv3"],
+  "license": "MIT"
+}

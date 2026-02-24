@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "behavior_mode": {
+      "type": "string",
+      "enum": ["observe", "assist", "rely", "delegate"],
+      "description": "Behavior mode for compatibility"
+    },
+    "guarantees": {
+      "type": "object",
+      "properties": {
+        "temporal_stability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Temporal stability guarantee (0-1)"
+        },
+        "consistency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Consistency guarantee (0-1)"
+        }
+      }
+    },
+    "validity_window_seconds": {
+      "type": "number",
+      "description": "Validity window in seconds"
+    }
+  },
+  "required": ["behavior_mode", "guarantees"]
+}

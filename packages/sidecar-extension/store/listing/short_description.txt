@@ -1,0 +1,1 @@
+Assist execution next to the user. No passwords stored. Visible DOM only. No tracking.

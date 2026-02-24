@@ -1,0 +1,17 @@
+# Copy these to Vercel Dashboard → Settings → Environment Variables
+# Set environment to "Production" for all
+# Use your own values from each service's dashboard — do not commit real secrets.
+
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+OPENAI_API_KEY=sk-xxxxx
+NEXT_PUBLIC_APP_URL=https://your-domain.com
+NODE_ENV=production
+GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxxx
+GOOGLE_REDIRECT_URI=https://your-domain.com/api/auth/google/callback
+STRIPE_SECRET_KEY=sk_live_xxxxx
+STRIPE_WEBHOOK_SECRET=whsec_xxxxx
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxxxx
+CRON_SECRET=your-cron-secret

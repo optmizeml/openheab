@@ -1,0 +1,101 @@
+name: Certification Suite
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  certification:
+    name: Run Certification Suite
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: executeos_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup environment variables
+        run: |
+          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/executeos_test" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_URL=http://localhost:5432" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=test-key" >> $GITHUB_ENV
+
+      - name: Run migrations
+        run: npm run migrate:test || true
+
+      - name: Run 1,000 prompt certification suite
+        run: npm run test -- tests/certification/1000-prompt-suite.test.ts
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/executeos_test
+          CI: true
+
+      - name: Run certification suite
+        run: npm run test:certification
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/executeos_test
+
+      - name: Upload certification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: certification-results
+          path: certification-results.json
+          retention-days: 30
+
+      - name: Check certification thresholds
+        if: always()
+        run: |
+          if [ ! -f certification-results.json ]; then
+            echo "❌ Certification results not found"
+            exit 1
+          fi
+          
+          # Check overall score (must be >= 90%)
+          SCORE=$(cat certification-results.json | jq -r '.summary.overallScore // 0')
+          if (( $(echo "$SCORE < 0.9" | bc -l) )); then
+            echo "❌ Certification score ${SCORE} below 90% threshold"
+            cat certification-results.json
+            exit 1
+          fi
+          
+          # Check prompt eval accuracy (must be >= 95%)
+          PROMPT_ACCURACY=$(cat certification-results.json | jq -r '.summary.promptEvalAccuracy // 0')
+          if (( $(echo "$PROMPT_ACCURACY < 0.95" | bc -l) )); then
+            echo "❌ Prompt eval accuracy ${PROMPT_ACCURACY} below 95% threshold"
+            cat certification-results.json
+            exit 1
+          fi
+          
+          echo "✅ Certification passed: Score=${SCORE}, Prompt Accuracy=${PROMPT_ACCURACY}"
+
+      - name: Fail if certification fails
+        if: failure()
+        run: |
+          echo "❌ Certification suite failed. Deployment blocked."
+          exit 1

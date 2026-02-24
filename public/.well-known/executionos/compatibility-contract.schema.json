@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "protocol_version": {
+      "type": "string",
+      "description": "Protocol version"
+    },
+    "protocol_semantics": {
+      "type": "string",
+      "enum": ["experimental", "stable"],
+      "description": "Protocol semantics stability"
+    },
+    "protocol_stability": {
+      "type": "string",
+      "enum": ["experimental", "stable", "guaranteed"],
+      "description": "Protocol stability level"
+    },
+    "behavior_mode": {
+      "type": "string",
+      "enum": ["verify", "assisted", "passive", "delegated"],
+      "description": "Behavior mode"
+    },
+    "guarantees": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of protocol guarantees"
+    },
+    "compatibility_headers": {
+      "type": "object",
+      "properties": {
+        "X-ExecutionOS-Protocol": {
+          "type": "string"
+        },
+        "X-ExecutionOS-Semantics": {
+          "type": "string"
+        },
+        "X-ExecutionOS-Stability": {
+          "type": "string"
+        }
+      }
+    },
+    "snapshot_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this compatibility snapshot was taken"
+    }
+  },
+  "required": ["protocol_version", "protocol_semantics", "protocol_stability", "snapshot_at"]
+}

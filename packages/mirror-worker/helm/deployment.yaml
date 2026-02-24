@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mirror-worker.fullname" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "mirror-worker.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "mirror-worker.name" . }}
+    spec:
+      containers:
+      - name: mirror-worker
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        env:
+        - name: EXECUTIONOS_BASE_URL
+          value: {{ .Values.env.EXECUTIONOS_BASE_URL | quote }}
+        - name: SYSTEM
+          value: {{ .Values.env.SYSTEM | quote }}
+        - name: DESTINATION
+          value: {{ .Values.env.DESTINATION | quote }}
+        - name: SYSTEM_AUTH
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "mirror-worker.fullname" . }}-secrets
+              key: system-auth
+        - name: MODE
+          value: {{ .Values.env.MODE | quote }}
+        - name: PROPAGATION_MODE
+          value: {{ .Values.env.PROPAGATION_MODE | quote }}
+        ports:
+        - containerPort: {{ .Values.service.port }}
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        volumeMounts:
+        - name: data
+          mountPath: /app/mirror-worker.db
+          subPath: mirror-worker.db
+      volumes:
+      - name: data
+        {{- if .Values.persistence.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "mirror-worker.fullname" . }}-pvc
+        {{- else }}
+        emptyDir: {}
+        {{- end }}

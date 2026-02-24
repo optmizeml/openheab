@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Run protocol lint to ensure ExecutionOS protocol compliance
+npm run protocol:lint

@@ -1,0 +1,23 @@
+{
+  "name": "@executionos/browser",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0",
+    "zod": "^3.22.4"
+  },
+  "peerDependencies": {
+    "@executionos/core": "workspace:*",
+    "@prisma/client": "^5"
+  },
+  "devDependencies": {
+    "@prisma/client": "^5.10.0",
+    "typescript": "^5.3.0"
+  }
+}

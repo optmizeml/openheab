@@ -1,0 +1,695 @@
+// ExecutionOS Master — Domain model
+// Outcome-first task engine with evidence, approvals, and billing
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ——— Auth & multi-tenant ———
+model User {
+  id            String    @id @default(cuid())
+  email         String?   @unique
+  emailVerified DateTime?
+  name          String?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  memberships   Membership[]
+  tasks         Task[]    @relation("CreatedBy")
+  policyProfile PolicyProfile?
+  billingAccount BillingAccount?
+  connections   Connection[]
+  browserProfile BrowserProfile?
+  device       Device?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+}
+
+// ——— RBAC / Orgs ———
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  region      String       @default("GB")
+  currency    String       @default("GBP")
+  timezone    String       @default("Europe/London")
+  memberships Membership[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  userId         String
+  organizationId String
+  role           String       // owner | admin | member
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  @@unique([userId, organizationId])
+}
+
+// ——— Task lifecycle ———
+// Draft → NeedsPermissions → ReadyToRun → Running → AwaitingExternal → Verifying → Completed | Failed | Cancelled
+model Task {
+  id          String   @id @default(cuid())
+  intent      String   @db.Text
+  status      String   // Draft | NeedsPermissions | ReadyToRun | Running | AwaitingExternal | Verifying | Completed | Failed | Cancelled
+  region      String   @default("GB")
+  createdById String
+  organizationId String?
+  primaryDomain String?  // from params or ask_user response; used for auth prerequisite and substitution
+  planJson    Json?    // structured plan (objective, steps, verification, risk) — legacy
+  verificationCriteria String? @db.Text
+  resultSummary String? @db.Text
+  createdBy   User     @relation("CreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  runs        TaskRun[]
+  steps       Step[]   // legacy; prefer nodes via run.graph
+  taskGraphs  TaskGraph[]
+  approvalRequests ApprovalRequest[]
+  monitorId   String?   // when task was created by a monitor run
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([monitorId])
+}
+
+model TaskRun {
+  id           String   @id @default(cuid())
+  taskId       String
+  taskGraphId  String?  // graph used for this run (if graph-based)
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+  result      String?  // success | failed | cancelled
+  errorMessage String? @db.Text
+  paused      Boolean  @default(false)
+  cancelled   Boolean  @default(false)
+  pausedAt    DateTime?
+  cancelledAt DateTime?
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskGraph   TaskGraph? @relation(fields: [taskGraphId], references: [id], onDelete: SetNull)
+  steps       Step[]
+  nodes       Node[]
+  nodeInterventions NodeIntervention[]
+  @@index([taskId])
+  @@index([taskGraphId])
+}
+
+// ——— Task Graph (DAG) ———
+model TaskGraph {
+  id         String    @id @default(cuid())
+  taskId     String
+  version    Int       @default(1)
+  graphJson  Json      // DAG: { nodes: [{ id, type, dependsOn?, input? }], edges }
+  compiledAt DateTime  @default(now())
+  task       Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  runs       TaskRun[]
+  @@unique([taskId, version])
+  @@index([taskId])
+}
+
+model Node {
+  id            String    @id @default(cuid())
+  taskRunId     String
+  nodeId        String    // graph node id (e.g. "node-1")
+  type          String    // research | browse | extract | communicate | transact | verify | wait | human_approval | summarize
+  status        String    // pending | running | completed | failed | skipped | blocked
+  orderIndex    Int?      // optional ordering hint
+  dependsOn     Json?     // ["nodeId1", "nodeId2"]
+  inputParams   Json?
+  outputParams  Json?
+  startedAt     DateTime?
+  endedAt       DateTime?
+  errorCode     String?
+  outputSummary String?   @db.Text
+  idempotencyKey String?  @unique // for retries
+  run           TaskRun   @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  toolCalls     ToolCall[]
+  evidence      Evidence[]
+  @@index([taskRunId])
+  @@index([taskRunId, status])
+  @@index([taskRunId, nodeId])
+}
+
+model NodeIntervention {
+  id         String   @id @default(cuid())
+  nodeId     String   // Node table id (cuid)
+  taskRunId  String
+  userId     String
+  action     String   // pause_run | resume_run | cancel_run | skip_node | rerun_node
+  reason     String?  @db.Text
+  createdAt  DateTime @default(now())
+  run        TaskRun  @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  @@index([taskRunId])
+  @@index([nodeId])
+}
+
+model ToolCall {
+  id                 String    @id @default(cuid())
+  nodeId             String
+  toolName           String
+  idempotencyKey     String?   // for rerun: same node+tool+key => reuse completed output
+  inputRedactedJson  Json?
+  outputRedactedJson Json?
+  status             String    // pending | running | completed | failed
+  startedAt          DateTime  @default(now())
+  endedAt            DateTime?
+  node               Node      @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  @@index([nodeId])
+  @@index([nodeId, toolName, idempotencyKey])
+}
+
+model Step {
+  id          String   @id @default(cuid())
+  taskId      String
+  runId       String?
+  orderIndex  Int
+  type        String   // research | communicate | transaction | browse | verify (legacy)
+  toolUsed    String?
+  status      String   // pending | running | completed | failed | skipped
+  inputParams Json?    // redacted
+  outputSummary String? @db.Text
+  startedAt   DateTime?
+  endedAt     DateTime?
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  run         TaskRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  evidence    Evidence[]
+  @@index([taskId])
+  @@index([runId])
+}
+
+model Evidence {
+  id        String   @id @default(cuid())
+  stepId    String?  // legacy step
+  nodeId    String?  // graph node
+  type      String   // screenshot | dom | log | email | txn | dom_snapshot | network_summary | transaction_receipt | extracted_data
+  uri       String   @db.Text
+  hash      String?  // sha256 integrity
+  metadata  Json?    // payload redacted
+  step      Step?    @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  node      Node?    @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([stepId])
+  @@index([nodeId])
+}
+
+// ——— Human-in-the-loop ———
+model ApprovalRequest {
+  id          String   @id @default(cuid())
+  taskId      String
+  stepId      String?  // legacy step blocked until approved
+  nodeId      String?  // graph node blocked until approved
+  kind        String   @default("approval") // approval | confirm_commit
+  reason      String   @db.Text
+  optionsJson Json?    // e.g. [{ "label": "Approve", "value": "approve" }]; confirm_commit: { actionText, snapshotLabel }
+  expiresAt   DateTime
+  status      String   // pending | approved | denied
+  decidedAt   DateTime?
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([taskId])
+  @@index([status])
+}
+
+// ——— Connections (OAuth / browser) ———
+model Connection {
+  id         String   @id @default(cuid())
+  userId     String
+  provider   String   // google | stripe | browserProfile
+  status     String   // active | expired | revoked
+  scopes     String?  @db.Text
+  accessTokenEncrypted String? @db.Text
+  refreshTokenEncrypted String? @db.Text
+  expiresAt  DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastUsedAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([userId, provider])
+}
+
+model BrowserProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  encryptedBlobRef String? @db.Text // ref to vault; not raw cookies (legacy; prefer DeviceSession)
+  lastUsedAt    DateTime?
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ——— ExecutionOS Device (browser-first access fabric) ———
+model Device {
+  id            String   @id @default(cuid())
+  ownerUserId   String   @unique
+  status        String   // active | starting | stopped | error
+  ownerUser     User     @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  sessions      DeviceSession[]
+  connectSessions ConnectSession[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  @@index([ownerUserId])
+  @@index([status])
+}
+
+model DeviceSession {
+  id                      String    @id @default(cuid())
+  deviceId                String
+  domain                  String    // e.g. netflix.com
+  storageStateEncryptedRef String?   @db.Text // vault ref; links to encrypted cookies/storage
+  lastUsedAt              DateTime?
+  health                  String    @default("ok") // ok | expired | needs_user | captcha
+  notes                   String?   @db.Text // last failure reason
+  device                  Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  @@unique([deviceId, domain])
+  @@index([deviceId])
+  @@index([health])
+}
+
+model ConnectSession {
+  id        String   @id @default(cuid())
+  deviceId  String
+  userId    String
+  domain    String
+  status    String   // open | completed | expired
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  @@index([deviceId])
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+// ——— Policy ———
+model PolicyProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  maxSpendPerTask   Float?
+  maxSpendPerDay    Float?
+  maxEmailsPerTask  Int?
+  maxEmailsPerDay   Int?
+  approvedDomains   String?  @db.Text // JSON array
+  approvedRecipients String? @db.Text
+  autoApproveLowRisk Boolean  @default(false)
+  evidenceLevel     String   @default("standard") // minimal | standard | full
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// ——— Evidence access audit ———
+model EvidenceAccessLog {
+  id        String   @id @default(cuid())
+  evidenceId String
+  userId    String
+  taskId    String?
+  accessedAt DateTime @default(now())
+  ip        String?
+  userAgent String?   @db.Text
+  action    String   // view_image | download_report | download_file
+  @@index([evidenceId])
+  @@index([userId])
+  @@index([accessedAt])
+}
+
+// ——— Billing ———
+model BillingAccount {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  stripeCustomerId String?  @unique
+  creditsBalance   Int      @default(0)
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageEvents      UsageEvent[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model UsageEvent {
+  id         String   @id @default(cuid())
+  billingAccountId String
+  userId     String?  // denormalized for easier querying
+  responsibilityId String?
+  taskId     String?
+  runId      String?
+  type       String   // llm_tokens | browser_minutes | emails_sent | steps_executed | execution_time_ms | browser_actions | nodes_executed | verifications_run | human_interventions | monitor_runs | proof_pack_generated | file_downloaded | file_uploaded
+  quantity   Float
+  unit       String?  // ms | count | bytes | credits (for backward compat)
+  costCredits Int?
+  metadata   Json?
+  refTaskId  String?  // legacy alias for taskId
+  refRunId   String?  // legacy alias for runId
+  billingAccount BillingAccount @relation(fields: [billingAccountId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  @@index([billingAccountId])
+  @@index([userId])
+  @@index([responsibilityId])
+  @@index([taskId])
+  @@index([runId])
+  @@index([type, createdAt])
+}
+
+// ——— Playbooks (learning loop) ———
+model SitePlaybook {
+  id          String   @id @default(cuid())
+  domain      String
+  goalType    String
+  version     Int      @default(1)
+  playbookJson Json
+  successRate Float?
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  playbookRuns PlaybookRun[]
+  @@unique([domain, goalType, version])
+  @@index([domain, goalType])
+}
+
+model PlaybookRun {
+  id         String   @id @default(cuid())
+  taskRunId  String
+  playbookId String
+  outcome    String   // success | failed | partial
+  notes      String?  @db.Text
+  playbook   SitePlaybook @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+  @@index([taskRunId])
+  @@index([playbookId])
+}
+
+// ——— Secrets vault ———
+model SecretRef {
+  id               String   @id @default(cuid())
+  ownerType        String   // user | org
+  ownerId          String
+  keyName          String
+  encryptedBlobRef String   @db.Text
+  createdAt        DateTime @default(now())
+  @@unique([ownerType, ownerId, keyName])
+  @@index([ownerType, ownerId])
+}
+
+// ——— Run metrics (evaluations) ———
+model RunMetric {
+  id          String   @id @default(cuid())
+  taskRunId   String
+  key         String
+  valueNumber Float?
+  valueText   String?  @db.Text
+  createdAt   DateTime @default(now())
+  @@index([taskRunId])
+  @@index([taskRunId, key])
+}
+
+// ——— Product: Responsibilities (persistent outcome ownership) ———
+// Status transitions are ONLY from finalizeRun (except user pause/resume: paused | active).
+enum ResponsibilityStatus {
+  active
+  needs_you
+  paused
+  satisfied
+  error
+}
+
+model Responsibility {
+  id              String              @id @default(cuid())
+  userId          String
+  name            String
+  outcomeId       String              // matches outcome catalog
+  intent          String              @db.Text
+  primaryDomain   String?
+  status          ResponsibilityStatus @default(active)
+  scheduleType    String              @default("interval") // interval | until_resolved | manual
+  intervalSec     Int?                 // nullable for manual
+  policyProfileId String?
+  monitorId       String?              @unique // 1:1 with Monitor when scheduled
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  runs            ResponsibilityRun[]
+  @@index([userId])
+  @@index([status])
+}
+
+model ResponsibilityRun {
+  id               String    @id @default(cuid())
+  responsibilityId String
+  taskId           String
+  startedAt        DateTime  @default(now())
+  endedAt          DateTime?
+  result           String?    // success | failed | blocked | cancelled
+  verified         Boolean   @default(false)
+  summary          String?   @db.Text
+  proofEvidenceId  String?   // Evidence.id for proof pack
+  createdAt        DateTime  @default(now())
+  responsibility   Responsibility @relation(fields: [responsibilityId], references: [id], onDelete: Cascade)
+  @@index([responsibilityId])
+  @@index([taskId])
+  @@index([startedAt])
+}
+
+// ——— Product: Skills (marketplace-ready playbooks) ———
+model Skill {
+  id          String   @id @default(cuid())
+  name        String
+  domain      String
+  goalType    String
+  version     Int      @default(1)
+  skillJson   Json     // selectors/actions/verify patterns
+  successRate Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([domain, goalType, version])
+  @@index([domain, goalType])
+}
+
+// ——— Monitors (scheduled outcome ownership) ———
+model Monitor {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  intent       String   @db.Text
+  scheduleType String   @default("interval") // interval
+  intervalSec  Int      // repeat every N seconds
+  mode         String   @default("interval") // interval | until_resolved
+  status       String?  // for until_resolved: running | resolved | needs_user | degraded
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  runs         MonitorRun[]
+  @@index([userId])
+  @@index([enabled])
+  @@index([mode])
+}
+
+model MonitorRun {
+  id         String    @id @default(cuid())
+  monitorId  String
+  taskId     String?
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  result     String?   // success | failed | blocked | cancelled
+  summary    String?   @db.Text
+  monitor    Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  @@index([monitorId])
+  @@index([taskId])
+  @@index([startedAt])
+}
+
+// ——— Outcome runs (business layer stats) ———
+model OutcomeRun {
+  id         String   @id @default(cuid())
+  outcomeId  String   // catalog module id (e.g. revenue_recovery)
+  taskId     String
+  userId     String
+  result     String?  // success | failed | blocked
+  createdAt  DateTime @default(now())
+  @@index([outcomeId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ——— Domain health (circuit breaker) ———
+model DomainHealth {
+  id                String    @id @default(cuid())
+  domain            String    @unique
+  last24hSuccessRate Float?
+  lastFailureReason  String?  @db.Text
+  isDegraded         Boolean  @default(false)
+  degradedUntil      DateTime?
+  updatedAt          DateTime @updatedAt
+  @@index([domain])
+  @@index([isDegraded])
+}
+
+// ——— Operational Intelligence: Run Telemetry ———
+model RunInsight {
+  id                 String    @id @default(cuid())
+  taskId             String
+  runId              String
+  responsibilityId   String?
+  domain             String?
+  goalType           String?
+  result             String    // success | failed | blocked | cancelled
+  blockedReason      String?   @db.Text // errorCode or needs_you reason
+  verifyStrategyCount Int      @default(0)
+  repairAttempts     Int       @default(0)
+  fallbackUsed       Boolean   @default(false)
+  durationMs         Int?
+  createdAt          DateTime  @default(now())
+  @@index([taskId])
+  @@index([runId])
+  @@index([responsibilityId])
+  @@index([domain])
+  @@index([createdAt])
+}
+
+// ——— Operational Intelligence: Domain Reliability ———
+model DomainReliability {
+  domain             String    @id
+  successRate24h     Float?
+  blockRate24h       Float?
+  captchaRate24h     Float?
+  repairRate24h      Float?
+  avgDurationMs      Int?
+  reliabilityTier    String    @default("good") // good | degraded | unstable
+  updatedAt          DateTime  @updatedAt
+  @@index([reliabilityTier])
+  @@index([updatedAt])
+}
+
+
+// ——— Economic Layer: Outcome Value Events ———
+model OutcomeValue {
+  id                 String    @id @default(cuid())
+  userId             String
+  responsibilityId   String?
+  taskId             String?
+  type               String    // cancel_subscription | recovered_payment | invoice_download | meeting_booked | support_ticket
+  estimatedValue     Float
+  currency           String    @default("USD")
+  confidence         Float     @default(0.5) // 0.0 to 1.0
+  metadata           Json?
+  createdAt          DateTime  @default(now())
+  @@index([userId])
+  @@index([responsibilityId])
+  @@index([taskId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// ——— Economic Layer: Plans ———
+model Plan {
+  id                 String    @id @default(cuid())
+  name               String    @unique
+  executionBudget    Int       // milliseconds per month
+  monitorLimit       Int?      // null = unlimited
+  maxResponsibilities Int?     // null = unlimited
+  maxDomains         Int?      // null = unlimited
+  priorityTier       String    @default("standard") // standard | priority | premium
+  userPlans          UserPlan[]
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+// ——— Economic Layer: User Plans ———
+model UserPlan {
+  userId             String    @id
+  planId             String
+  usageWindowStart   DateTime  @default(now())
+  usageWindowEnd     DateTime
+  plan               Plan      @relation(fields: [planId], references: [id])
+  @@index([planId])
+  @@index([usageWindowEnd])
+}
+
+// ——— Economic Layer: Execution Cost ———
+model ExecutionCost {
+  runId              String    @unique
+  estimatedComputeMs Int
+  browserTimeMs      Int
+  reliabilityPenalty Float    @default(0)
+  totalCostUnits     Float
+  createdAt          DateTime  @default(now())
+  @@index([runId])
+}
+
+// ——— Launch Layer: User Onboarding ———
+model UserOnboarding {
+  userId                  String    @id
+  completed               Boolean   @default(false)
+  firstResponsibilityCreatedAt DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+}
+
+// ——— Launch Layer: User Notifications ———
+model UserNotification {
+  id         String    @id @default(cuid())
+  userId     String
+  type       String    // success | blocked | recovered | summary
+  message    String    @db.Text
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  @@index([userId])
+  @@index([readAt])
+  @@index([createdAt])
+}
+
+// ——— Launch Layer: Activation Metrics ———
+model ActivationMetric {
+  userId                    String    @id
+  firstSuccessAt            DateTime?
+  firstBlockedRecoveryAt    DateTime?
+  firstAutopilotSuccessAt   DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+}
+
+// ——— Positioning Layer: Primary Use Mode ———
+model PrimaryMode {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  mode       String    @default("money_guardian") // money_guardian | inbox_operator | life_admin
+  selectedAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  @@index([userId])
+  @@index([mode])
+}

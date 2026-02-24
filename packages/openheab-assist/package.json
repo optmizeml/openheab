@@ -1,0 +1,25 @@
+{
+  "name": "openheab-assist",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenHeab Assist — desktop companion (watch + suggest)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac",
+    "build:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.openheab.assist",
+    "productName": "OpenHeab Assist",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": ["dmg", "zip"]
+    },
+    "directories": { "output": "dist" }
+  }
+}

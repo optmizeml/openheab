@@ -1,0 +1,16 @@
+
+> digital-self-os@0.1.0 ship:gate
+> tsx scripts/ship-gate.ts
+
+
+[SHIP GATE] Running: Lint
+Command: npm run lint
+
+✅ PASSED (1218ms)
+
+[SHIP GATE] Running: Typecheck
+Command: npm run typecheck
+
+❌ FAILED (6514ms)
+
+❌ SHIP GATE FAILED: Typecheck failed

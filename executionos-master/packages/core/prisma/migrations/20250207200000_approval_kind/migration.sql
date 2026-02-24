@@ -1,0 +1,1 @@
+ALTER TABLE "ApprovalRequest" ADD COLUMN IF NOT EXISTS "kind" TEXT NOT NULL DEFAULT 'approval';

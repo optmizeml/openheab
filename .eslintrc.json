@@ -1,0 +1,21 @@
+{
+  "extends": ["next/core-web-vitals"],
+  "rules": {
+    "react/no-unescaped-entities": "off",
+    "@next/next/no-img-element": "warn",
+    "no-restricted-imports": ["warn", {
+      "paths": [{"name": "next/server", "importNames": ["NextResponse"], "message": "Use respond() from @/lib/protocol/respond instead of NextResponse.json() to ensure ExecutionOS protocol compliance. All API routes must return OperationalState structures only."}],
+      "patterns": [{"group": ["next/server"], "importNames": ["NextResponse"], "message": "Use respond() from @/lib/protocol/respond instead of NextResponse.json() to ensure ExecutionOS protocol compliance."}]
+    }]
+  },
+  "overrides": [
+    {"files": ["lib/protocol/respond.ts"], "rules": {"no-restricted-imports": "off"}},
+    {
+      "files": ["app/api/**/route.ts", "lib/**/route.ts"],
+      "rules": {
+        "no-restricted-imports": ["warn", {"paths": [{"name": "next/server", "importNames": ["NextResponse"], "message": "Use respond() from @/lib/protocol/respond instead of NextResponse.json() to ensure ExecutionOS protocol compliance. All API routes must return OperationalState structures only."}]}],
+        "no-restricted-syntax": ["warn", {"selector": "ObjectExpression > Property[key.name=/^(success|ok|allowed|denied|decision|risk_level|fast_path_allowed|permission|approval|authorization|can_execute|should_execute)$/]", "message": "ExecutionOS protocol forbids decision/permission-style responses. Use OperationalState via respond() helper instead."}]
+      }
+    }
+  ]
+}

@@ -1,0 +1,350 @@
+#!/usr/bin/env tsx
+
+/**
+ * PROTOCOL LINT — Static Analysis for ExecutionOS Protocol Compliance
+ * 
+ * Scans API routes to ensure they only return OperationalState structures.
+ * 
+ * FORBIDDEN:
+ * - { decision: ... }
+ * - { allowed: ... }
+ * - { denied: ... }
+ * - { risk_level: ... }
+ * - { fast_path_allowed: ... }
+ * - Any object not containing OperationalState fields
+ * 
+ * ALLOWED:
+ * - OperationalState structure
+ * - Arrays/streams of OperationalState
+ */
+
+import { readdir, readFile, stat } from 'fs/promises'
+import { join, extname } from 'path'
+
+// TypeScript compiler API - check if available
+let ts: typeof import('typescript')
+try {
+  // Try both CommonJS and ESM imports
+  ts = require('typescript')
+  if (!ts) {
+    throw new Error('typescript not found')
+  }
+} catch (e) {
+  console.error('❌ Error: typescript package not found.')
+  console.error('   Install with: npm install --save-dev typescript')
+  console.error('   Or ensure typescript is in devDependencies\n')
+  process.exit(1)
+}
+
+interface Violation {
+  file: string
+  line: number
+  column: number
+  message: string
+  code: string
+}
+
+const FORBIDDEN_FIELDS = [
+  'decision',
+  'allowed',
+  'denied',
+  'risk_level',
+  'fast_path_allowed',
+  'permission',
+  'approval',
+  'authorization',
+  'can_execute',
+  'should_execute',
+]
+
+const REQUIRED_OPERATIONAL_STATE_FIELDS = [
+  'subject',
+  'state',
+  'finality',
+  'canonical',
+  'assumed',
+  'reliance',
+  'authority_stage',
+  'effective_at',
+  'proof',
+]
+
+const violations: Violation[] = []
+
+async function main() {
+  console.log('🔍 Scanning API routes for protocol compliance...\n')
+
+  // Scan app/api/**
+  const apiDir = join(process.cwd(), 'app', 'api')
+  await scanDirectory(apiDir, 'app/api')
+
+  // Scan lib/**/route.ts
+  const libDir = join(process.cwd(), 'lib')
+  await scanDirectoryForRouteFiles(libDir, 'lib')
+
+  // Report results
+  if (violations.length > 0) {
+    console.error('\n❌ PROTOCOL VIOLATIONS DETECTED\n')
+    console.error('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n')
+
+    for (const violation of violations) {
+      console.error(`File: ${violation.file}`)
+      console.error(`Line: ${violation.line}, Column: ${violation.column}`)
+      console.error(`Message: ${violation.message}`)
+      if (violation.code) {
+        console.error(`Code:\n${violation.code}\n`)
+      }
+      console.error('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n')
+    }
+
+    console.error(`\n❌ Found ${violations.length} violation(s)`)
+    console.error('\nAll API routes must return OperationalState structures only.')
+    console.error('See docs/EXECUTIONOS_SYSTEM_DEFINITION.md for details.\n')
+    process.exit(1)
+  } else {
+    console.log('✅ All routes comply with ExecutionOS protocol')
+    console.log('   All responses return OperationalState structures\n')
+  }
+}
+
+async function scanDirectory(dir: string, relativePath: string): Promise<void> {
+  try {
+    const entries = await readdir(dir)
+    for (const entry of entries) {
+      const fullPath = join(dir, entry)
+      const stats = await stat(fullPath)
+
+      if (stats.isDirectory()) {
+        await scanDirectory(fullPath, `${relativePath}/${entry}`)
+      } else if (entry === 'route.ts' || entry === 'route.js') {
+        await analyzeRouteFile(fullPath, relativePath)
+      }
+    }
+  } catch (e) {
+    // Directory doesn't exist or can't be read - skip
+  }
+}
+
+async function scanDirectoryForRouteFiles(dir: string, relativePath: string): Promise<void> {
+  try {
+    const entries = await readdir(dir)
+    for (const entry of entries) {
+      const fullPath = join(dir, entry)
+      const stats = await stat(fullPath)
+
+      if (stats.isDirectory()) {
+        await scanDirectoryForRouteFiles(fullPath, `${relativePath}/${entry}`)
+      } else if (entry === 'route.ts' || entry === 'route.js') {
+        await analyzeRouteFile(fullPath, relativePath)
+      }
+    }
+  } catch (e) {
+    // Directory doesn't exist or can't be read - skip
+  }
+}
+
+// Internal UI routes and public verification routes allowed to return non-OperationalState JSON
+const INTERNAL_ROUTE_PATTERNS = [
+  /^app\/api\/org\//,
+  /^app\/api\/audit\//,
+  /^app\/api\/admin\//, // Internal admin endpoints (kill switch, system settings) - auth-protected
+  /^app\/api\/analytics\//, // Internal analytics UI - auth-protected, privacy-safe
+  /^app\/api\/artifacts(\/|$)/, // Public artifacts (auth-protected, redacted payloads)
+  /^app\/api\/audio(\/|$)/, // Audio processing (evidence infrastructure) - auth-protected, privacy-safe
+  /^app\/api\/assignments\//, // Internal assignment management - auth-protected
+  /^app\/api\/auth\//, // Auth callbacks (OAuth, webhooks) - internal, auth-protected
+  /^app\/api\/billing\//, // Billing webhooks and subscription management - internal, auth-protected
+  /^app\/api\/browser\//, // Browser introspection and health - internal dev tools
+  /^app\/api\/beta\//, // Beta features - internal, auth-protected
+  /^app\/api\/enrollment\//, // Enrollment packs (evidence infrastructure)
+  /^app\/api\/internal\//,
+  /^app\/api\/sidecar\//, // Universal runtime mesh: device token, plan, report (auth/allowlisted)
+  /^app\/api\/verify\//, // Public verification endpoints (evidence infrastructure)
+  /^app\/api\/authority\//, // Authority verification (internal, evidence infrastructure)
+  /^app\/api\/calendar\//, // Calendar sync/respond (internal, auth-protected)
+  /^app\/api\/commands\//, // Command execution (internal, auth-protected)
+  /^app\/api\/compatibility\//, // Compatibility checks (internal, auth-protected)
+  /^app\/api\/connectors\//, // Connector management (internal, auth-protected) - status/test/health endpoints
+]
+
+function isInternalRoute(relativePath: string): boolean {
+  return INTERNAL_ROUTE_PATTERNS.some((pattern) => pattern.test(relativePath))
+}
+
+async function analyzeRouteFile(filePath: string, relativePath: string): Promise<void> {
+  // Skip protocol lint for internal UI routes
+  if (isInternalRoute(relativePath)) {
+    return
+  }
+
+  const content = await readFile(filePath, 'utf-8')
+  const sourceFile = ts.createSourceFile(
+    filePath,
+    content,
+    ts.ScriptTarget.Latest,
+    true
+  )
+
+  // Find all NextResponse.json() calls
+  ts.forEachChild(sourceFile, (node) => {
+    analyzeNode(node, sourceFile, filePath, relativePath, content)
+  })
+}
+
+function analyzeNode(
+  node: ts.Node,
+  sourceFile: ts.SourceFile,
+  filePath: string,
+  relativePath: string,
+  content: string
+): void {
+  // Check for NextResponse.json() calls
+  if (ts.isReturnStatement(node)) {
+    const expression = node.expression
+    if (expression && ts.isCallExpression(expression)) {
+      const callExpr = expression
+      const expressionText = callExpr.expression.getText(sourceFile)
+
+      if (
+        expressionText.includes('NextResponse.json') ||
+        expressionText.includes('Response.json') ||
+        expressionText.includes('json(')
+      ) {
+        // Analyze the argument passed to json()
+        const args = callExpr.arguments
+        if (args.length > 0) {
+          const firstArg = args[0]
+          analyzeResponseArgument(
+            firstArg,
+            sourceFile,
+            filePath,
+            relativePath,
+            content
+          )
+        }
+      }
+    }
+  }
+
+  // Recurse into child nodes
+  ts.forEachChild(node, (child) => {
+    analyzeNode(child, sourceFile, filePath, relativePath, content)
+  })
+}
+
+function analyzeResponseArgument(
+  node: ts.Node,
+  sourceFile: ts.SourceFile,
+  filePath: string,
+  relativePath: string,
+  content: string
+): void {
+  const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+    node.getStart()
+  )
+
+  // Check for forbidden fields using string matching (simpler approach)
+  const nodeText = node.getText(sourceFile)
+
+  // Check for forbidden fields
+  for (const field of FORBIDDEN_FIELDS) {
+    const regex = new RegExp(`['"]${field}['"]\\s*:`, 'g')
+    if (regex.test(nodeText)) {
+      violations.push({
+        file: `${relativePath}/route.ts`,
+        line: line + 1,
+        column: character + 1,
+        message: `Forbidden field detected: "${field}". ExecutionOS protocol forbids decision/permission-style responses.`,
+        code: extractCodeSnippet(content, line, 5),
+      })
+    }
+  }
+
+  // Check if it's an array - if so, check first element structure
+  if (ts.isArrayLiteralExpression(node)) {
+    const elements = node.elements
+    if (elements.length > 0) {
+      analyzeResponseArgument(
+        elements[0],
+        sourceFile,
+        filePath,
+        relativePath,
+        content
+      )
+    }
+    // Arrays are allowed if they contain OperationalState
+    return
+  }
+
+  // Check if it's an object literal
+  if (ts.isObjectLiteralExpression(node)) {
+    const properties = node.properties
+    const fieldNames = new Set<string>()
+
+    for (const prop of properties) {
+      if (ts.isPropertyAssignment(prop)) {
+        const name = prop.name.getText(sourceFile)
+        const cleanName = name.replace(/['"]/g, '')
+        fieldNames.add(cleanName)
+      } else if (ts.isShorthandPropertyAssignment(prop)) {
+        const name = prop.name.getText(sourceFile)
+        fieldNames.add(name)
+      }
+    }
+
+    // Check if it has OperationalState structure
+    const hasRequiredFields = REQUIRED_OPERATIONAL_STATE_FIELDS.every(
+      (field) => fieldNames.has(field)
+    )
+
+    if (!hasRequiredFields && fieldNames.size > 0) {
+      // Check if it's an error response (which is allowed)
+      const isErrorResponse =
+        fieldNames.has('error') || fieldNames.has('message')
+
+      if (!isErrorResponse) {
+        const missingFields = REQUIRED_OPERATIONAL_STATE_FIELDS.filter(
+          (field) => !fieldNames.has(field)
+        )
+        const foundFields = Array.from(fieldNames)
+
+        violations.push({
+          file: `${relativePath}/route.ts`,
+          line: line + 1,
+          column: character + 1,
+          message: `Response does not match OperationalState structure. Missing fields: ${missingFields.join(', ')}. Found fields: ${foundFields.join(', ')}`,
+          code: extractCodeSnippet(content, line, 10),
+        })
+      }
+    }
+  }
+
+  // Note: Variable references are harder to validate statically
+  // We rely on object literal analysis and forbidden field detection
+  // Variables that return OperationalState are allowed
+}
+
+function extractCodeSnippet(
+  content: string,
+  lineNumber: number,
+  contextLines: number
+): string {
+  const lines = content.split('\n')
+  const start = Math.max(0, lineNumber - contextLines)
+  const end = Math.min(lines.length, lineNumber + contextLines + 1)
+
+  const snippet = lines.slice(start, end)
+  return snippet
+    .map((line, idx) => {
+      const actualLine = start + idx + 1
+      const marker = actualLine === lineNumber + 1 ? '>>>' : '   '
+      return `${marker} ${actualLine.toString().padStart(4)} | ${line}`
+    })
+    .join('\n')
+}
+
+// Run the linter
+main().catch((e) => {
+  console.error('Fatal error:', e)
+  process.exit(1)
+})

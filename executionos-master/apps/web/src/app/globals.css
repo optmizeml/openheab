@@ -1,0 +1,10 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 1rem;
+  background: #0f0f0f;
+  color: #e5e5e5;
+}

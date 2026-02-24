@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "found": {
+      "type": "boolean",
+      "description": "Whether the receipt was found"
+    },
+    "execution_event_id": {
+      "type": ["string", "null"],
+      "description": "Execution event ID if available"
+    },
+    "state": {
+      "type": ["string", "null"],
+      "description": "State of the receipt"
+    },
+    "finality": {
+      "type": ["string", "null"],
+      "enum": ["soft", "firm", "irreversible", null],
+      "description": "Finality level"
+    },
+    "reliance": {
+      "type": ["string", "null"],
+      "description": "Reliance level"
+    },
+    "canonical": {
+      "type": ["boolean", "null"],
+      "description": "Whether the receipt is canonical"
+    },
+    "signature_valid": {
+      "type": ["boolean", "null"],
+      "description": "Whether signature is valid"
+    },
+    "compatibility_contract": {
+      "type": "object",
+      "properties": {
+        "behavior_mode": {
+          "type": "string"
+        },
+        "authority": {
+          "type": "string"
+        },
+        "consistency": {
+          "type": "number"
+        },
+        "valid_for_seconds": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "required": ["found"]
+}

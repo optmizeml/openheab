@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "ExecutionOS Sidecar",
+  "version": "1.0.0",
+  "description": "Assist execution next to the user; no credentials stored.",
+  "permissions": ["storage", "activeTab", "scripting", "sidePanel", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "src/background.js" },
+  "side_panel": { "default_path": "src/panel.html" },
+  "action": { "default_title": "ExecutionOS Sidecar" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/crypto.js", "src/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["src/assist-overlay.html"], "matches": ["<all_urls>"] }
+  ]
+}

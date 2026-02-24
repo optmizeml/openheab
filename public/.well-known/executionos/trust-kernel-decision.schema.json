@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "allowed": {
+      "type": "boolean",
+      "description": "Whether execution is allowed"
+    },
+    "decisionCode": {
+      "type": "string",
+      "enum": ["allowed", "skipped_by_contract", "blocked_guardian", "blocked_budget", "blocked_circuit_open", "blocked_slo_exceeded", "blocked_safe_mode"],
+      "description": "Decision code from Trust Kernel"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Human-readable reason (no PII)"
+    },
+    "nonDestructiveOnly": {
+      "type": "boolean",
+      "description": "Whether only non-destructive actions are allowed"
+    },
+    "guardianMode": {
+      "type": "string",
+      "enum": ["normal", "degraded", "unsafe", "halted"],
+      "description": "Current guardian mode"
+    },
+    "reasonCode": {
+      "type": ["string", "null"],
+      "description": "Specific reason code (e.g., assumed, must_rely, irreversible, GLOBAL_DISABLED)"
+    }
+  },
+  "required": ["allowed", "decisionCode", "reason", "nonDestructiveOnly", "guardianMode"]
+}

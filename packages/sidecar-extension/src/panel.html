@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>ExecutionOS Sidecar</title>
+  <style>
+    body { font-family: system-ui, sans-serif; font-size: 12px; margin: 0; padding: 10px; min-width: 300px; max-width: 360px; background: #1a1a2e; color: #eee; }
+    h2 { margin: 0 0 8px; font-size: 14px; }
+    .section { margin-bottom: 12px; }
+    .status { padding: 6px 8px; border-radius: 4px; margin-bottom: 8px; }
+    .status.connected { background: #0d3; color: #000; }
+    .status.expired { background: #fa0; color: #000; }
+    .status.none { background: #555; }
+    .state-summary { font-size: 11px; word-break: break-all; background: #2a2a4e; padding: 6px; border-radius: 4px; margin: 4px 0; }
+    button { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; margin-top: 4px; }
+    .btn-primary { background: #4361ee; color: #fff; width: 100%; }
+    .btn-stop { background: #c00; color: #fff; width: 100%; }
+    .btn-secondary { background: #333; color: #eee; width: 100%; }
+    .btn-small { width: auto; margin-right: 6px; }
+    .current-task { font-size: 11px; color: #8af; margin-bottom: 4px; }
+    .last-error { font-size: 11px; color: #f88; background: #322; padding: 6px; border-radius: 4px; margin-top: 6px; }
+    .manual-msg { color: #fa0; margin: 6px 0; font-size: 11px; }
+    .skipped-msg { color: #8af; margin: 6px 0; font-size: 11px; }
+    .help { font-size: 11px; color: #888; margin-top: 6px; }
+    input[type="text"] { width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border-radius: 4px; border: 1px solid #444; background: #2a2a4e; color: #eee; font-size: 12px; }
+    label { display: block; margin-top: 8px; color: #aaa; }
+    .mono { font-family: ui-monospace, monospace; font-size: 11px; }
+    #view-pair { display: none; }
+    #view-console { display: none; }
+    #view-pair.show, #view-console.show { display: block; }
+    .row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+    .bound-info { font-size: 11px; color: #8a8; margin: 4px 0; }
+    .feed-section { margin-top: 12px; }
+    .feed-event { font-size: 11px; padding: 6px 8px; background: #2a2a4e; border-radius: 4px; margin-bottom: 6px; }
+    .feed-event .feed-time { color: #888; margin-right: 8px; }
+    .feed-event .feed-summary { color: #eee; }
+    .feed-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 6px; }
+    .feed-pill.pending { background: #fa0; color: #000; }
+    .feed-pill.executed { background: #0d3; color: #000; }
+    .feed-pill.skipped { background: #555; color: #eee; }
+    .feed-pill.blocked { background: #822; color: #fff; }
+    .feed-pill.failed { background: #c00; color: #fff; }
+    .feed-undo { margin-top: 4px; padding: 4px 8px; font-size: 11px; background: #333; color: #eee; border: none; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="view-pair">
+    <h2>Pair this device</h2>
+    <p class="help">Click Pair to connect automatically.</p>
+    <input type="text" id="pair-label" placeholder="Chrome Sidecar" maxlength="32" value="Chrome Sidecar" style="display:none;" />
+    <button id="btn-pair" class="btn-primary">Pair</button>
+    <div id="pair-error" class="last-error" style="display:none"></div>
+  </div>
+
+  <div id="view-console">
+    <h2>ExecutionOS Sidecar</h2>
+    <div class="section">
+      <div id="connection-status" class="status none">—</div>
+      <div id="connection-detail" class="help" style="display:none"></div>
+    </div>
+    <div class="section">
+      <label>Subject</label>
+      <input type="text" id="subject-type" placeholder="subjectType" />
+      <input type="text" id="subject-fingerprint" placeholder="subjectFingerprint" />
+      <div class="row">
+        <button id="btn-save-subject" class="btn-secondary btn-small">Save subject</button>
+        <button id="btn-bind-tab" class="btn-secondary btn-small">Bind to active tab</button>
+        <button id="btn-save-default-tab" class="btn-secondary btn-small">Save default for tab</button>
+      </div>
+      <div id="recent-subjects" style="display:none; margin-top:6px;">
+        <div style="font-size:11px; color:#888; margin-bottom:4px;">Recent subjects:</div>
+        <div id="recent-subjects-list" style="max-height:100px; overflow-y:auto;"></div>
+      </div>
+      <div id="bound-info" class="bound-info" style="display:none; margin-top:6px;"></div>
+      <div id="guardian-banner" style="display:none; margin-top:6px; padding:6px; border-radius:4px; font-size:11px;"></div>
+      <div id="kill-switch-banner" style="display:none; margin-top:6px; padding:6px; border-radius:4px; font-size:11px;"></div>
+    </div>
+    <div class="section">
+      <div id="state-summary" class="state-summary">—</div>
+      <div>Pending: <span id="pending-count">0</span> · Manual login: <span id="manual-count">0</span></div>
+    </div>
+    <div class="section feed-section">
+      <h3 style="margin:0 0 6px; font-size:12px;">Activity</h3>
+      <div id="feed-list"></div>
+    </div>
+    <div class="section">
+      <div id="current-task" class="current-task" style="display:none">Current: <span id="current-task-label">—</span></div>
+      <div class="row" style="flex-wrap:wrap; margin-bottom:6px;">
+        <button id="btn-run-skill" class="btn-primary btn-small">Run skill</button>
+        <button id="btn-run-next" class="btn-primary btn-small">Run next</button>
+        <button id="btn-run-all" class="btn-secondary btn-small">Run all safe steps</button>
+      </div>
+      <div id="destructive-buttons-hidden" style="display:none; font-size:11px; color:#fa0; margin-top:4px;">Destructive actions hidden (guardian degraded/unsafe/halted)</div>
+      <div class="row" style="align-items:center; margin-top:4px;">
+        <label style="margin:0; color:#888;">Steps (all_safe):</label>
+        <select id="max-steps" style="width:auto; padding:4px; margin-left:6px; background:#2a2a4e; color:#eee; border:1px solid #444; border-radius:4px;">
+          <option value="1">1</option>
+          <option value="3" selected>3</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+      <div id="execute-result" class="execute-result" style="display:none; font-size:11px; margin-top:6px; padding:6px; background:#2a2a4e; border-radius:4px;"></div>
+      <button id="btn-stop" class="btn-stop" style="display:none">Stop</button>
+      <button id="btn-continue" class="btn-primary" style="display:none">Continue</button>
+      <button id="btn-open-login" class="btn-secondary btn-small" style="display:none">Open login page</button>
+      <button id="btn-retry-stream" class="btn-secondary">Retry stream</button>
+      <button id="btn-copy" class="btn-secondary">Copy resume link</button>
+      <button id="btn-reconnect" class="btn-primary" style="display:none; margin-top:8px; width:100%;">Reconnect</button>
+      <a id="link-repair" href="#" target="_blank" style="display:none; font-size:11px; color:#8af; margin-top:6px; text-decoration:underline;">Re-pair required</a>
+    </div>
+    <div id="last-error-box" class="last-error" style="display:none"></div>
+    <div id="manual-login-msg" class="manual-msg" style="display:none">Manual login required on this site. Complete login in the tab, then click Continue.</div>
+    <div id="skipped-msg" class="skipped-msg" style="display:none">Skipped by contract. Execution not allowed under protocol safety.</div>
+    <div id="wrong-page-msg" class="manual-msg" style="display:none">Wrong page for this subject. Open the correct tab and bind again, or click Continue to retry.</div>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

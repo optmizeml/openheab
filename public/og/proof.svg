@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0B0F14"/>
+  <text x="600" y="280" font-family="system-ui, sans-serif" font-size="32" fill="#00C26F" text-anchor="middle">OpenHeab verified this outcome.</text>
+  <text x="600" y="340" font-family="system-ui, sans-serif" font-size="48" font-weight="700" fill="#F5F7FA" text-anchor="middle">Execution Proof</text>
+  <text x="600" y="400" font-family="system-ui, sans-serif" font-size="24" fill="#9CA3AF" text-anchor="middle">Verified execution reference</text>
+</svg>

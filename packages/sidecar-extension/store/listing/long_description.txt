@@ -1,0 +1,25 @@
+ExecutionOS Sidecar assists execution next to the user. It reads safe landmarks from the active tab (role, aria-label, data-testid) to compute tab context. It never reads passwords, never stores credentials, and never tracks users.
+
+Features:
+- Pair device seamlessly (no manual token entry)
+- Bind subject to active tab
+- Run safe steps (non-destructive actions only)
+- Activity feed with undo (8-second window)
+
+Safety:
+- No passwords: Hard stop on password fields and auth pages
+- Visible DOM only: Reads safe landmarks only, no background crawling
+- No tracking: No analytics, cookies, or third-party tracking
+- Scopes enforced: Execution blocked when scopes missing
+
+Privacy:
+- Device token stored locally in browser extension storage only
+- Subject fingerprints exclude PII (emails, SSNs, amounts)
+- No cross-site data collection
+- All API calls use HTTPS with Bearer tokens
+
+What we never do:
+- Read or submit passwords
+- Access background tabs
+- Share data between websites
+- Store page content or PII

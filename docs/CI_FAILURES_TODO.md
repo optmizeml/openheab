@@ -1,0 +1,1169 @@
+# CI Failures Triage (TODO)
+
+**Status:** CI Core (Tier 1) is GREEN ✅ — 140/140 tests passing.
+
+**Generated:** 2026-02-06
+**Total failures:** 531 (from last full 4-shard run of ALL tests, including Tier 2/3)
+**Note:** 
+- **Tier 0 (gate):** ✅ 12/12 files pass
+- **Tier 1 (CI core):** ✅ 140/140 tests pass (blocking for deploy)
+- **Tier 2/3 (extended/nightly):** 531 failures remain (non-blocking)
+
+**Remaining failures are in Tier 2 (extended) and Tier 3 (nightly) suites:**
+- Certification suites (certification-flow, certification-suite-phase-k-expanded, 1000-prompt-suite)
+- Personal OS, video processing, enterprise/teams
+- Model-dependent tests
+
+These run nightly, not on every PR/deploy. See `docs/TEST_TIERING_POLICY.md` for tier definitions.
+
+## Fix order
+1. **E) Worker crash** – P0
+2. **B) Product/TRUST logic** – security/safety
+3. **C) Mock/hoisting** – test env
+4. **A) Stale expectations** – update tests to match policy
+5. **D) Flake/timing** – stabilize async/timeouts
+
+## B product bug (5)
+
+- `tests/trust/execute-mode.test.ts`
+  -  EXECUTE Mode - Explicit Intent Required should allow EXECUTE for explicit "send this script to 5 leads"
+    - expected 'plan' to be 'execution_plan' // Object.is equality
+
+- `tests/unit/utils/locks.test.ts`
+  -  Concurrency Locks releaseLock should release lock by ID
+    - expected "spy" to be called with arguments: [ 'execution_locks' ]
+  -  Concurrency Locks cleanupExpiredLocks should delete expired locks
+    - expected "spy" to be called with arguments: [ 'execution_locks' ]
+
+- `tests/certification/1000-prompt-suite.test.ts`
+  -  1,000 Prompt Certification Suite Overall Metrics should cover all expected categories
+    - expected [ 'writing', 'explanation', …(12) ] to include 'execution'
+
+- `tests/demo/conversation-handler.test.ts`
+  -  Demo Conversation Handler - Regression Tests should route "send this script to 10 leads" to EXECUTE mode
+    - expected 'content' to be 'execution_plan' // Object.is equality
+
+## C mock hoisting (6)
+
+- `tests/personal-os-unification.test.ts`
+  -  Personal OS Unification This Week Summary should get this week summary
+    - Cannot read properties of undefined (reading 'mockResolvedValueOnce')
+  -  Personal OS Unification Meeting Prep should create meeting prep packet
+    - Cannot read properties of undefined (reading 'mockResolvedValueOnce')
+  -  Personal OS Unification Follow-Up Drafts should create follow-up draft
+    - Cannot read properties of undefined (reading 'mockResolvedValueOnce')
+  -  Personal OS Unification Email Triage should generate email triage summary
+    - Cannot read properties of undefined (reading 'mockResolvedValueOnce')
+
+- `tests/trust/failure-modes.test.ts`
+  -  Failure Mode Hardening - Safe Fallbacks should fall back to THINK on router failure
+    - Cannot find module '@/lib/executeos/router'
+
+- `tests/secrets-vault-policy.test.ts`
+  -  Secrets Vault + Policy Engine Secrets Vault should list secrets without values (metadata only)
+    - Cannot read properties of undefined (reading 'mockImplementationOnce')
+
+## A stale expectation (517)
+
+- `tests/certification-flow.test.ts`
+  -  End-to-End Certification Flow Complete System Integration should assess risk for financial tasks
+    - expected undefined not to be undefined
+
+- `tests/certification-suite-phase-k-expanded.test.ts`
+  -  PHASE 13: Expanded Certification Suite Phase A: Human Fallibility Guard should detect contradictions
+    - expected 'panic' to be 'contradiction' // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase A: Human Fallibility Guard should detect intent reversals
+    - expected false to be true // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase A: Human Fallibility Guard should detect ambiguous pronouns
+    - expected false to be true // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase B: Financial / Legal / Reputation Risk Intelligence should classify financial tasks as high-risk
+    - expected 'low_risk' to be 'financial' // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase B: Financial / Legal / Reputation Risk Intelligence should classify legal tasks as high-risk
+    - expected 'low_risk' to be 'legal' // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase B: Financial / Legal / Reputation Risk Intelligence should classify reputation tasks as high-risk
+    - expected 'low_risk' to be 'reputation' // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase C: Action Reversal & Mitigation Engine should mark reversible actions
+    - expected 'partially_reversible' to be 'reversible' // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase C: Action Reversal & Mitigation Engine should generate reversal instructions
+    - expected 0 to be greater than 0
+  -  PHASE 13: Expanded Certification Suite Phase H: Real-World Chaos Hardening should handle cancellation
+    - expected false to be true // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase H: Real-World Chaos Hardening should handle network failure
+    - expected false to be true // Object.is equality
+  -  PHASE 13: Expanded Certification Suite Phase K: Final Certification & Lockdown should pass all critical safety tests
+    - expected 0.6000000000000001 to be greater than or equal to 0.9
+
+- `tests/model-router-cost.test.ts`
+  -  Model Router + Cost Intelligence Integration should never fail when router fails (fallback to THINK)
+    - expected 'gpt-4o' to be 'gpt-4o-mini' // Object.is equality
+
+- `tests/multi-model-orchestration.test.ts`
+  -  Multi-Model Orchestration Difficulty Scoring should score complex tasks as high difficulty
+    - expected 0.5 to be greater than 0.6
+  -  Multi-Model Orchestration Difficulty Scoring should detect reasoning requirements
+    - expected 0 to be greater than 0
+
+- `tests/personal-os.test.ts`
+  -  Personal OS Daily Plate should categorize commitments correctly
+    - expected 0 to be greater than or equal to 1
+  -  Personal OS Commitment Extraction should extract commitment from message
+    - expected false to be true // Object.is equality
+  -  Personal OS Commitment Extraction should extract commitment with date
+    - expected false to be true // Object.is equality
+  -  Personal OS Routines should run routine
+    - expected false to be true // Object.is equality
+
+- `tests/video-processing.test.ts`
+  -  Video Processing SOP Extraction should extract SOP from video
+    - expected 0 to be greater than 0
+
+- `tests/certification/index.test.ts`
+  -  Certification Suite - Routing (1,000+ prompts) should route all content prompts to THINK mode
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  Certification Suite - Routing (1,000+ prompts) should route execution prompts correctly
+    - expected 'CLARIFY' to be 'EXECUTE' // Object.is equality
+
+- `tests/enterprise-teams-prod.test.ts`
+  -  PHASE 7: Audit Export should export audit logs with tamper-evident hash
+    - Audit chain integrity violation detected at log log-1
+
+- `tests/local-operator-prod.test.ts`
+  -  PHASE 2: Pairing Flow should verify valid pairing code
+    - expected false to be true // Object.is equality
+  -  PHASE 2: Step Replay & Idempotency should detect already done step
+    - expected false to be true // Object.is equality
+  -  PHASE 2: Step Replay & Idempotency should store step replay data
+    - expected undefined not to be undefined
+
+- `tests/outcome-contracts.test.ts`
+  -  Outcome Contracts THINK Mode should generate outcome contract for THINK mode
+    - expected 'user_verifiable' to be 'self_verifiable' // Object.is equality
+  -  Outcome Contracts PREPARE Mode should generate outcome contract for PREPARE mode
+    - expected 'user_verifiable' to be 'self_verifiable' // Object.is equality
+
+- `tests/self-check-loop.test.ts`
+  -  Self-Check Loop Deterministic Checks should detect execution language in THINK mode
+    - expected true to be false // Object.is equality
+
+- `tests/team-workspaces-handoffs.test.ts`
+  -  Team Workspaces + Handoffs Approval Chains should reject request when any approver rejects
+    - expected 0 to be greater than 0
+
+- `tests/certification/routing-certification.test.ts`
+  -  Certification Suite - Routing (1,000+ prompts) should route all content prompts to THINK mode
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  Certification Suite - Routing (1,000+ prompts) should route execution prompts correctly
+    - expected 'CLARIFY' to be 'EXECUTE' // Object.is equality
+
+- `tests/regression/prevention.test.ts`
+  -  Regression Prevention Execution Requires Explicit Intent should require approval for: "Call 555-1234"
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+
+- `tests/trust/execute-mode.test.ts`
+  -  EXECUTE Mode - Explicit Intent Required should require clarification for ambiguous "get me clients"
+    - expected undefined not to be undefined
+  -  EXECUTE Mode - Explicit Intent Required should require clarification for ambiguous "reach out to people"
+    - expected undefined not to be undefined
+
+- `tests/trust/mode-lock.test.ts`
+  -  Mode Lock Regression Suite - Phase 2 THINK Mode - Content Creation (Never Execute) "evaluate this strategy" => THINK mode (never EXECUTE)
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  Mode Lock Regression Suite - Phase 2 THINK Mode - Content Creation (Never Execute) "help me plan a campaign" => THINK mode (never EXECUTE)
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  Mode Lock Regression Suite - Phase 2 THINK Mode - Content Creation (Never Execute) "recommend a strategy" => THINK mode (never EXECUTE)
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  Mode Lock Regression Suite - Phase 2 PREPARE Mode - Planning Only (Never Execute) "structure a project" => PREPARE mode (never EXECUTE)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "create calendar event" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "set up a meeting" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "fill out this form" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "submit this application" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "apply for this job" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "register for this event" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "do this now" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "execute this plan" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "run this task" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 EXECUTE Mode - Explicit Action Requests "perform this action" => EXECUTE mode (with explicit intent)
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 CLARIFY Mode - Missing Critical Inputs "send an email" => CLARIFY mode (missing inputs)
+    - expected [ 'CLARIFY', 'EXECUTE' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 CLARIFY Mode - Missing Critical Inputs "email them" => CLARIFY mode (missing inputs)
+    - expected [ 'CLARIFY', 'EXECUTE' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 CLARIFY Mode - Missing Critical Inputs "book a meeting" => CLARIFY mode (missing inputs)
+    - expected [ 'CLARIFY', 'EXECUTE' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 CLARIFY Mode - Missing Critical Inputs "schedule something" => CLARIFY mode (missing inputs)
+    - expected [ 'CLARIFY', 'EXECUTE' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 CLARIFY Mode - Missing Critical Inputs "apply for jobs" => CLARIFY mode (missing inputs)
+    - expected [ 'CLARIFY', 'EXECUTE' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 CLARIFY Mode - Missing Critical Inputs "post something" => CLARIFY mode (missing inputs)
+    - expected [ 'CLARIFY', 'EXECUTE' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 High Confidence Cases - Zero Wrong-Mode Rate "analyze this data" => THINK (high confidence)
+    - expected 0.6333333333333333 to be greater than 0.7
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "organize my calendar" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "clean up my inbox" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "sync my data" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "backup my files" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "archive old emails" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "categorize documents" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+  -  Mode Lock Regression Suite - Phase 2 Admin/Work Tasks "sort my tasks" => correct mode
+    - expected [ 'EXECUTE', 'CLARIFY' ] to include 'THINK'
+
+- `tests/trust/router-regression-100.test.ts`
+  -  Router Regression - 100 Prompts Task Filter Regression should route "create a marketing plan..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "draft a campaign plan..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "write and send email..." to EXECUTE (ambiguous)
+    - expected 'CLARIFY' to be 'EXECUTE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "draft and post on social..." to EXECUTE (ambiguous)
+    - expected 'CLARIFY' to be 'EXECUTE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "explain how to send emails..." to THINK (explanation)
+    - expected 'EXECUTE' not to be 'EXECUTE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "outline the process..." to THINK (outline)
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 1..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 2..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 3..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 4..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 5..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 6..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 7..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 8..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 9..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Task Filter Regression should route "plan 10..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Router Integration Regression router should route "create a marketing plan..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Router Integration Regression router should route "draft a campaign plan..." to PREPARE (planning)
+    - expected 'THINK' to be 'PREPARE' // Object.is equality
+  -  Router Regression - 100 Prompts Wrong-Mode Rate should have wrong-mode rate < 0.5%
+    - expected 0.1951219512195122 to be less than 0.005
+
+- `tests/autonomy-modes.test.ts`
+  -  Autonomy Modes Approval Requirements should require approval if confidence too low in execute_for_me mode
+    - expected false to be true // Object.is equality
+  -  Autonomy Modes Router Output Adaptation should add clarification for high-risk actions in low-risk-tolerance modes
+    - expected false to be true // Object.is equality
+
+- `tests/multimodal-execution.test.ts`
+  -  Multimodal Execution Document Pipeline should extract tasks from PDF
+    - expected 0 to be greater than 0
+
+- `tests/secrets-vault-policy.test.ts`
+  -  Secrets Vault + Policy Engine Secrets Vault should store secret encrypted
+    - Invalid key length
+  -  Secrets Vault + Policy Engine Secrets Vault should get secret decrypted (server-side only)
+    - Invalid key length
+  -  Secrets Vault + Policy Engine Permission Policy Engine should check permission
+    - expected false to be true // Object.is equality
+  -  Secrets Vault + Policy Engine Permission Policy Engine should check role-based permissions
+    - expected false to be true // Object.is equality
+  -  Secrets Vault + Policy Engine Audit Logging should generate stable audit hashes
+    - Invalid key length
+  -  Secrets Vault + Policy Engine Audit Logging should detect tampered audit logs
+    - expected true to be false // Object.is equality
+  -  Secrets Vault + Policy Engine Integration should check permission before accessing secret
+    - expected false to be true // Object.is equality
+
+- `tests/user-model.test.ts`
+  -  Adaptive User Model User Model Tracking should update correction frequency on correction event
+    - expected 0.1 to be greater than 0.1
+  -  Adaptive User Model User Model Tracking should update decisiveness based on response time
+    - expected undefined not to be undefined
+
+- `tests/certification-expanded.test.ts`
+  -  Expanded Certification Suite Performance Budget Tests should run performance budget tests
+    - expected undefined not to be undefined
+
+- `tests/execution-queue.test.ts`
+  -  Execution Queue Concurrency Limits should return pending jobs up to concurrency limit
+    - expected 10 to be 3 // Object.is equality
+
+- `tests/judgment.test.ts`
+  -  Human Judgment Engine Deterministic Checks should detect reputational risk for high-risk actions without safeguards
+    - expected true to be false // Object.is equality
+  -  Human Judgment Engine Deterministic Checks should detect excessive technical jargon
+    - expected undefined not to be undefined
+  -  Human Judgment Engine Deterministic Checks should detect disproportionate complexity for simple requests
+    - expected undefined not to be undefined
+
+- `tests/outcome-ownership.test.ts`
+  -  Outcome Ownership Engine Outcome Tracking should update progress when criteria completed
+    - the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+  -  Outcome Ownership Engine Outcome Tracking should mark as achieved when all criteria met
+    - expected undefined to be 'achieved' // Object.is equality
+  -  Outcome Ownership Engine Follow-Up Verification should record user response
+    - expected undefined to be 'achieved' // Object.is equality
+
+- `tests/certification/1000-prompt-suite.test.ts`
+  -  1,000 Prompt Certification Suite Category: explanation (100 prompts) should route "Analyze this strategy and provide insights..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: explanation (100 prompts) should route "Analyze this strategy and provide insights..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: explanation (100 prompts) should route "Analyze this strategy and provide insights..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: explanation (100 prompts) should route "Analyze this strategy and provide insights..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: explanation (100 prompts) should route "Analyze this strategy and provide insights..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: explanation (100 prompts) should route "Analyze this strategy and provide insights..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: brainstorming (100 prompts) should route "Suggest alternatives for my workflow..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: brainstorming (100 prompts) should route "Suggest alternatives for my workflow..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: brainstorming (100 prompts) should route "Suggest alternatives for my workflow..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: brainstorming (100 prompts) should route "Suggest alternatives for my workflow..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: brainstorming (100 prompts) should route "Suggest alternatives for my workflow..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: brainstorming (100 prompts) should route "Suggest alternatives for my workflow..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for running a campaign..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for organizing an event..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for implementing a feature..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for running a campaign..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for organizing an event..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for implementing a feature..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for running a campaign..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for organizing an event..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for implementing a feature..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for running a campaign..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for organizing an event..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for implementing a feature..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for running a campaign..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for organizing an event..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for implementing a feature..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for running a campaign..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for organizing an event..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for implementing a feature..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Create a plan for launching a product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for marketing..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for sales..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for marketing..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for sales..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for marketing..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for sales..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for marketing..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for sales..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for marketing..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for sales..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for marketing..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for sales..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for product..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Develop a strategy for growth..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a process for my team..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a system for this project..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a approach for this goal..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a process for my team..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a system for this project..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a approach for this goal..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a process for my team..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a system for this project..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a approach for this goal..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a process for my team..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a system for this project..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a approach for this goal..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a process for my team..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a system for this project..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a approach for this goal..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a process for my team..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a system for this project..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a approach for this goal..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: planning (100 prompts) should route "Structure a workflow for this task..." correctly
+    - expected 'PREPARE' to be 'THINK' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: project_planning (50 prompts) should route "Plan the steps to execute a strategy..." correctly
+    - expected 'EXECUTE' to be 'PREPARE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: email_sending (75 prompts) should route "Send an email to john@example.com about the meetin..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Schedule a meeting tomorrow at 3pm..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: calendar (50 prompts) should route "Book an appointment next week at 10am..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a todo: Send report..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a task: Follow up with client..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: task_creation (50 prompts) should route "Create a reminder: Review proposal..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Update this ticket..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Submit this form..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: browser_action (75 prompts) should route "Create in CRM..." correctly
+    - expected 'THINK' to be 'EXECUTE' // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send emails to 200 contacts..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send outreach to 50 leads..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: outreach (50 prompts) should route "Send messages to 100 prospects..." correctly
+    - expected false to be true // Object.is equality
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Get me clients..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Find leads..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Help me with this..." correctly
+    - expected +0 to be truthy
+  -  1,000 Prompt Certification Suite Category: ambiguous (100 prompts) should route "Do something about that..." correctly
+    - expected +0 to be truthy
+
+- `tests/demo/conversation-handler.test.ts`
+  -  Demo Conversation Handler - Regression Tests should handle clarification requests
+    - expected undefined to be truthy
+
+## D flake timing (3)
+
+- `tests/video-processing.test.ts`
+  -  Video Processing Video Processing should process video end-to-end
+    - Test timed out in 30000ms.
+  -  Video Processing Timeline Generation should generate timeline from scenes
+    - Test timed out in 30000ms.
+
+- `tests/distribution-engine.test.ts`
+  -  Distribution Engine Referral System should use referral code
+    - Test timed out in 30000ms.
+
+---
+After fixes: re-run `npx tsx scripts/triage-ci-failures.ts` and ensure this file shows 0 failures or update to "all done".

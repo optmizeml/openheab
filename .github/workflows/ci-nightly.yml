@@ -1,0 +1,74 @@
+name: CI Nightly
+
+on:
+  schedule:
+    # Run nightly at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  extended:
+    name: Extended Tests (Tier 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run extended tests
+        run: npm run test:ci:extended
+        env:
+          CI: true
+      
+      - name: Upload extended test results
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: extended-test-results
+          path: tmp/ci-shard-*.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  nightly:
+    name: Nightly Tests (Tier 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run nightly tests
+        run: npm run test:nightly
+        env:
+          CI: true
+          # Add API keys if needed (from secrets)
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_AI_API_KEY: ${{ secrets.GOOGLE_AI_API_KEY }}
+      
+      - name: Upload nightly test results
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: nightly-test-results
+          path: tmp/ci-shard-*.json
+          retention-days: 7
+          if-no-files-found: ignore

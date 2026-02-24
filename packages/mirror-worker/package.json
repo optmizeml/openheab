@@ -1,0 +1,17 @@
+{
+  "name": "@executionos/mirror-worker",
+  "version": "1.0.0",
+  "description": "Mirror worker: adopt ExecutionOS references without UI",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dry-run": "DRY_RUN=1 node src/index.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.0.0",
+    "node-fetch": "^3.3.2"
+  },
+  "keywords": ["executionos", "mirror", "worker"],
+  "license": "MIT"
+}

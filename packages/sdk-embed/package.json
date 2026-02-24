@@ -1,0 +1,7 @@
+{
+  "name": "@executionos/sdk-embed",
+  "version": "4.0.0",
+  "description": "ExecutionOS V4 embed. Verified | Stable | Drift detected. No PII.",
+  "main": "embed.js",
+  "files": ["embed.js"]
+}

@@ -1,0 +1,36 @@
+name: CI/CD Gating
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Ship gate (lint, typecheck, build, test:gate, test:ci:core, E2E)
+        run: npx tsx scripts/ship-gate.ts
+        env:
+          CI: true
+      
+      - name: Migration check
+        run: |
+          if [ ! -d "supabase/migrations" ]; then
+            echo "❌ Migrations directory not found"
+            exit 1
+          fi
+          echo "✅ Migrations directory found"

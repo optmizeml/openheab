@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "execution_event_id": {
+      "type": "string",
+      "description": "Unique identifier for the execution event"
+    },
+    "human_summary": {
+      "type": "string",
+      "description": "Human-readable summary of the execution"
+    },
+    "status": {
+      "type": "string",
+      "description": "Status of the execution"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation timestamp in ISO 8601 format"
+    },
+    "receipt_hash": {
+      "type": ["string", "null"],
+      "description": "Receipt hash if available"
+    },
+    "verify_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "URL to verify this reference"
+    }
+  },
+  "required": ["execution_event_id", "human_summary", "status", "created_at", "verify_url"]
+}

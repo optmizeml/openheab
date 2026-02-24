@@ -1,0 +1,35 @@
+# Mirror Worker Helm Chart Values
+
+replicaCount: 1
+
+image:
+  repository: executionos/mirror-worker
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+env:
+  EXECUTIONOS_BASE_URL: "https://executionos.com"
+  SYSTEM: "slack"
+  DESTINATION: ""
+  SYSTEM_AUTH: ""
+  MODE: "webhook"
+  PROPAGATION_MODE: "echo"
+  DRY_RUN: "0"
+
+service:
+  type: ClusterIP
+  port: 3001
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "exists": {
+      "type": "boolean",
+      "description": "Whether the execution event exists"
+    },
+    "execution_event_id": {
+      "type": "string",
+      "description": "Unique identifier for the execution event"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "Type of event"
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Subject type identifier"
+        },
+        "fingerprint": {
+          "type": "string",
+          "description": "Subject fingerprint hash"
+        }
+      },
+      "required": ["type", "fingerprint"]
+    },
+    "settlement_finality": {
+      "type": "string",
+      "enum": ["soft", "firm", "irreversible"],
+      "description": "Finality level of the settlement"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Confidence level (0-1)"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event timestamp in ISO 8601 format"
+    },
+    "hash_proof": {
+      "type": "string",
+      "description": "Cryptographic hash proof"
+    },
+    "chain_proof": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Chain of hash proofs"
+    },
+    "signed_payload_valid": {
+      "type": "boolean",
+      "description": "Whether the signed payload is valid"
+    },
+    "signed_payload": {
+      "type": ["string", "null"],
+      "description": "Signed payload if available"
+    },
+    "evidence_classification": {
+      "type": "string",
+      "description": "Classification of evidence"
+    },
+    "retention_guarantee_years": {
+      "type": "number",
+      "description": "Years of retention guarantee"
+    },
+    "linked_records": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Linked records"
+    },
+    "reliance_level": {
+      "type": ["string", "null"],
+      "description": "Reliance level if applicable"
+    },
+    "reliance_risk": {
+      "type": "number",
+      "description": "Reliance risk score"
+    },
+    "reliance_window_expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Reliance window expiration"
+    },
+    "expected_finalization_seconds": {
+      "type": ["number", "null"],
+      "description": "Expected finalization time in seconds"
+    },
+    "preparation_window": {
+      "type": "boolean",
+      "description": "Whether preparation window is active"
+    },
+    "coordination_signal": {
+      "type": "object",
+      "properties": {
+        "signal": {
+          "type": "string",
+          "enum": ["proceed", "wait", "avoid"]
+        },
+        "conflict_level": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recommended_delay_ms": {
+          "type": "number"
+        },
+        "reservation_exists": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mirror_safe": {
+      "type": "boolean",
+      "description": "Whether mirroring is safe"
+    },
+    "mirror_confidence": {
+      "type": "number",
+      "description": "Mirror confidence level"
+    }
+  },
+  "required": ["exists", "execution_event_id"]
+}

@@ -1,0 +1,20 @@
+{
+  "demoUser": {
+    "id": "demo-user-id",
+    "email": "demo@executeos.demo",
+    "note": "Create in Supabase Auth or use test account"
+  },
+  "demoThread": {
+    "id": "demo-thread-1",
+    "goalId": "demo-goal-1",
+    "runId": "demo-run-1",
+    "intentText": "Send an email to investor-demo@example.com with subject \"ExecuteOS Demo\" and body \"Proof of execution.\""
+  },
+  "demoReceiptPage": {
+    "path": "/r/proof/share",
+    "query": {
+      "runId": "demo-run-1"
+    },
+    "referralCode": "DEMO2024"
+  }
+}

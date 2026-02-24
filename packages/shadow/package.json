@@ -1,0 +1,22 @@
+{
+  "name": "@executionos/shadow",
+  "version": "1.0.0",
+  "description": "ExecutionOS Shadow SDK - Read-only safety mode for risky workflows",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": [
+    "executionos",
+    "shadow",
+    "safety",
+    "read-only"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3"
+  }
+}

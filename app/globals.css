@@ -1,0 +1,155 @@
+/**
+ * Global Styles
+ * 
+ * PHASE 8: Accessibility and polish enhancements
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* OpenHeab tokens: midnight #0B0F14, graphite #1A222C, mutedBlue #4A90E2, success #00C26F, offWhite #F5F7FA */
+  :root {
+    --openheab-midnight: #0B0F14;
+    --openheab-graphite: #1A222C;
+    --openheab-mutedBlue: #4A90E2;
+    --openheab-success: #00C26F;
+    --openheab-offWhite: #F5F7FA;
+    --openheab-bg: 216 25% 6%;
+    --openheab-card: 216 22% 12%;
+    --openheab-accent: 214 68% 58%;
+    --openheab-success-hsl: 152 100% 38%;
+    --openheab-text: 220 14% 96%;
+    --openheab-muted: 220 10% 65%;
+    --openheab-stable: 152 100% 38%;
+    --openheab-attention: 43 74% 52%;
+    --openheab-blocked: 354 70% 54%;
+    --openheab-queued: 214 68% 58%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --radius: 12px;
+  }
+
+  .dark {
+    --background: 216 25% 6%;
+    --foreground: 220 14% 96%;
+    --card: 216 22% 12%;
+    --card-foreground: 220 14% 96%;
+    --popover: 216 22% 12%;
+    --popover-foreground: 220 14% 96%;
+    --primary: 214 68% 58%;
+    --primary-foreground: 220 14% 96%;
+    --secondary: 216 20% 18%;
+    --secondary-foreground: 220 14% 96%;
+    --muted: 216 18% 22%;
+    --muted-foreground: 220 10% 65%;
+    --accent: 214 68% 58%;
+    --accent-foreground: 220 14% 96%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 216 18% 22%;
+    --input: 216 18% 22%;
+    --ring: 214 68% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* PHASE 8: Accessibility Enhancements */
+@layer utilities {
+  /* Screen reader only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .focus\:not-sr-only:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: inherit;
+    margin: inherit;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  /* Focus visible — OpenHeab muted blue */
+  *:focus-visible {
+    outline: 2px solid #4A90E2;
+    outline-offset: 2px;
+  }
+
+  /* High contrast mode support */
+  @media (prefers-contrast: high) {
+    * {
+      @apply border-2;
+    }
+  }
+
+  /* Reduced motion support */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* PHASE 8: Mobile Responsiveness */
+@layer components {
+  /* Touch-friendly buttons (min 44x44px) */
+  button,
+  [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Responsive text sizes */
+  @media (max-width: 640px) {
+    h1 {
+      @apply text-2xl;
+    }
+    h2 {
+      @apply text-xl;
+    }
+    h3 {
+      @apply text-lg;
+    }
+  }
+}
